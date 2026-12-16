@@ -1,0 +1,23 @@
+groups:
+  - name: ai-service
+    rules:
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[1m])) / clamp_min(sum(rate(http_requests_total[1m])), 1e-9) > 0.05
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5% of requests are failing with 5xx"
+
+      - alert: LLMFallbackSpike
+        expr: sum(rate(llm_fallbacks_total{reason!="no_api_key"}[1m])) > 0
+        for: 30s
+        labels: { severity: warn }
+        annotations:
+          summary: "LLM provider is failing; requests are being served by the mock fallback"
+
+      - alert: HighP95Latency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/ask"}[1m]))) > 3
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "/ask p95 latency is above 3s"
